@@ -2,7 +2,7 @@ plot_flooding <- function(flood_type) {
   tryCatch_named(flood_type, {
     file <- fuzzy_read(spatial_dir, layer_params[[flood_type]]$fuzzy_string, paste)
     if (is.na(file)) return(NULL)
-    flood_data <- terra::crop(rast(file)[[1]], static_map_bounds)
+    flood_data <- terra::rast(file)[[1]] %>% { crop(., project(static_map_bounds, .)) }
     if (all(is.na(values(flood_data)))) values(flood_data)[1] <- 0
     # Temporary fix for if layer is all NAs
     # TODO: Flood data should arrive from python already rounded
