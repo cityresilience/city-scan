@@ -280,7 +280,7 @@ get_angle <- function(crds, positive = T) {
   return(angle)
 }
 
-rotate_crs_to_short_axis <- function(x) {
+rotate_crs_to_short_axis <- function(x, min_degrees = 3) {
   # TODO Instead of aligning short axis of the AOI with the short axis of the
   # map frame, rotate to maximize the AOI's coverage within the map frame
   rect_ll <- hull(project(x, "epsg:4326"), "rectangle")
@@ -289,6 +289,8 @@ rotate_crs_to_short_axis <- function(x) {
   lat0 <- ctr[1,2]
 
   alpha <- 90 - get_angle(crds(width(rect_ll, as.lines = T)))
+
+  if (abs(alpha) < min_degrees) return("EPSG:3857")
 
   crs_rot <- paste0(
     "+proj=omerc +lat_0=", lat0,
