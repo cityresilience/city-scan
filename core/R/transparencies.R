@@ -42,7 +42,7 @@ rotate_to_fit <- FALSE # Rotates CRS so short axis of the AOI aligns with the fr
 # Not broadly tested and maybe not very important
 if (!require("here", quietly = TRUE)) install.packages("here")
 library(here)
-source("core/R/fns-util.R")
+source(here("core/R/fns-util.R"))
 root <- auto_root_here()
 
 # Load libraries and pre-process rasters
@@ -116,6 +116,13 @@ unlist(lapply(layer_params, \(x) x$fuzzy_string)) %>%
       file_path <- fuzzy_read(spatial_dir, fuzzy_string, FUN = paste)
       if (is.na(file_path)) stop(glue("File {file_path} does not exist"))
       data <- fuzzy_read(spatial_dir, fuzzy_string)
+      if (!inherits(data, c("SpatRaster", "SpatVector"))) {
+        message(paste("No data for:", yaml_key))
+        return(NULL)
+      }
+      # Select data_variable band for multi-band rasters (e.g. air quality)
+      dv <- layer_params[[yaml_key]]$data_variable
+      if (!is.null(dv) && inherits(data, "SpatRaster") && nlyr(data) > 1) data <- data[dv]
       if (inherits(data, "SpatRaster")) data <- vectorize_if_coarse(data)
       titles <- unlist(layer_params[[yaml_key]][c("title", "title_fr")])
       subtitles <- unlist(layer_params[[yaml_key]][c("subtitle", "subtitle_fr")])
@@ -181,6 +188,9 @@ for (name in names(plots)) {
         ylim = ext(static_map_bounds)[3:4] %>% { (. - mean(.)) * 1 + mean(.)},
         expand = F
         )
+  } else {
+    plots[[name]] <- plots[[name]] +
+      coord_3857_bounds(static_map_bounds)
   }
   if (name == "vector") next
   if (name == "aerial") next

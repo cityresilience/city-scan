@@ -15,9 +15,6 @@
 if (!"here" %in% installed.packages()) install.packages("here")
 library(here)
 
-source(here("core/R/fns.R"), local = T)    # helper functions
-source(here("core/R/deps.R"), local = T)   # packages + layer_params
-
 # ---------- INIT SCAN ENVIRONMENT (root, scan_id, dirs, GCS) ----------
 # Scan-specific plumbing that does NOT read city data: locate the project root,
 # derive + validate scan_id, create the 01/02/03 subdirs, and (when USE_GCS)
@@ -169,4 +166,9 @@ init_scan <- function() {
 
 # ---------- RUN ----------
 init_env()    # auto-root (+ bail if no .here) + scan_id + dirs + GCS connect
+
+# fns.R requires reading .env for Carto API key
+source(here("core/R/fns.R"), local = T)    # helper functions
+source(here("core/R/deps.R"), local = T)   # packages + layer_params
+
 init_scan()   # city params + AOI + wards
