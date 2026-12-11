@@ -124,14 +124,19 @@ unlist(lapply(layer_params, \(x) x$fuzzy_string)) %>%
     tryCatch_named(yaml_key, {
       file_path <- fuzzy_read(spatial_dir, fuzzy_string, FUN = paste)
       if (is.na(file_path)) stop(glue("File {file_path} does not exist"))
+      variables_to_use <- c(
+        layer_params[[yaml_key]]$data_variable,
+        layer_params[[yaml_key]]$stroke$variable,
+        layer_params[[yaml_key]]$weight$variable)  %||% 1
       data <- fuzzy_read(spatial_dir, fuzzy_string)
-      if (!inherits(data, c("SpatRaster", "SpatVector"))) {
+      data <- aggregate_if_too_fine(data, threshold = 5e5, fun = "modal")
+      data <- vectorize_if_coarse(select(data, any_of(variables_to_use)), 70000)
+      if (length(variables_to_use) == 1) data <- data %>%
+        select(all_of(variables_to_use))
+      if (nrow(data) == 0) {
         message(paste("No data for:", yaml_key))
         return(NULL)
       }
-      # Select data_variable band for multi-band rasters (e.g. air quality)
-      dv <- layer_params[[yaml_key]]$data_variable
-      if (!is.null(dv) && inherits(data, "SpatRaster") && nlyr(data) > 1) data <- data[dv]
       if (inherits(data, "SpatRaster")) data <- vectorize_if_coarse(data)
       titles <- unlist(layer_params[[yaml_key]][c(english = "title", french = "title_fr")[languages]])
       subtitles <- unlist(layer_params[[yaml_key]][c(english = "subtitle", french = "subtitle_fr")[languages]])
@@ -205,7 +210,7 @@ for (name in names(plots)) {
       geom_spatvector(data = aoi, fill = NA, linewidth = 0.4)
   }
   # Rotate maps to maximize AOI space in map frame (see crs_rot above)
-  if (rotate_to_fit) {
+  if (rotate_to_fit && crs_rot != "EPSG:3857") {
     plots[[name]] <- plots[[name]] +
       coord_sf(
         crs = sf::st_crs(crs_rot),
