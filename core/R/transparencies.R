@@ -175,6 +175,7 @@ source(here("core/R/map-deforestation.R"), local = T) # Could be standard if lay
 source(here("core/R/map-historical-burnt-area.R"), local = T)
 # plots$infrastructure <- plots$infrastructure + theme(legend.text = element_markdown())
 
+# Adjust plots ----------------------------------------------------------------
 message("Adjusting plots for use as transparencies...")
 # Add missing title translations
 if (!is.null(plots$school_proximity)) plots$school_proximity <- plots$school_proximity +
@@ -193,7 +194,6 @@ if (!is.null(plots$roads)) plots$roads <- plots$roads +
       french = layer_params$roads$title_fr)[languages],
       collapse = "   /   "))
 
-# Adjust plots ----------------------------------------------------------------
 # Rotate, remove grey background, add titles, remove scale bar and north arrow
 for (name in names(plots)) {
   if (name != "scale_bar") {
@@ -271,43 +271,84 @@ packets$sample_flood <- if (is.na(found_flood_type)) { NULL } else {
 message("Assembling first legend column...")
 
 # Create plot with all legends
-(
-  ggplot() +
-    packets$forest + guides(fill = guide_legend(order = 1, theme = theme(legend.title = element_blank(), legend.text = element_text(hjust = 0))), color = guide_legend(order = 1, theme = theme(legend.text = element_text(hjust = 0)))) +
-    packets$deforest + guides(fill = guide_colorsteps(order = 2)) + guides(color = guide_colorsteps(order = 2)) +
-    packets$vegetation + guides(fill = guide_legend(order = 3)) + guides(color = guide_legend(order = 3)) +
-    packets$sample_flood + guides(fill = guide_legend(order = 4)) + guides(color = guide_legend(order = 4)) +
-    packets$landslide + guides(fill = guide_legend(order = 5)) + guides(color = guide_legend(order = 5)) +
+
+leg1_order <- c(
+    "forest",
+    "deforest",
+    "vegetation",
+    "sample_flood",
+    "landslide",
+    "summer_lst",
+    "school_points",
+    "health_points")
+
+if (length(setdiff(leg1_order, names(packets))) > 0) {
+  warning(glue("Missing layers for first legend column: {paste(setdiff(leg1_order, names(packets)), collapse=', ')}"))
+}
+
+leg1 <- ggplot() +
+  packets[leg1_order] +
     theme(
       panel.background = element_rect(fill = "white"),
       legend.box.margin = margin(0, 0, 0, 0, unit = "pt"),
       legend.box.spacing = unit(0, "pt"),
       legend.justification = c("left", "top"))
-  ) %>%
+
+# View tibble of scales to verify creation and know fill vs color for guide ordering
+map(leg1$scales$scales, function(s) tibble(name = s$name, aes = s$aesthetics[[1]])) %>% bind_rows()
+
+# Specify guides for each legend and put in order (manual)
+leg1$scales$scales[[1]]$guide <- guide_legend(    order = 1, theme = theme(legend.text = element_text(hjust = 0), legend.title = element_blank()))
+leg1$scales$scales[[2]]$guide <- guide_colorsteps(order = 2, theme = theme(legend.text = element_text(hjust = 0)),                                 title = "Year of deforestation<br>", available_aes = c("fill_ggnewscale_3", "colour_ggnewscale_3"))
+leg1$scales$scales[[3]]$guide <- guide_legend(    order = 3, theme = theme(legend.text = element_text(hjust = 0)),                                 title = "Vegetation (NDVI)<br>")
+leg1$scales$scales[[4]]$guide <- guide_legend(    order = 4, theme = theme(legend.text = element_text(hjust = 0)))
+leg1$scales$scales[[5]]$guide <- guide_legend(    order = 5, theme = theme(legend.text = element_text(hjust = 0)))
+leg1$scales$scales[[6]]$guide <- guide_colourbar( order = 6, theme = theme(legend.text = element_text(hjust = 0)),                                                                      available_aes = c("fill_ggnewscale_7"))
+leg1$scales$scales[[7]]$guide <- guide_legend(    order = 7, theme = theme(legend.text = element_text(hjust = 0), legend.title = element_blank()))
+leg1$scales$scales[[8]]$guide <- guide_legend(    order = 8, theme = theme(legend.text = element_text(hjust = 0), legend.title = element_blank()))
+
+leg1 %>%
   get_plot_component("guide-box-right") %>%
   ggsave(
     filename = file.path(transparencies_dir, glue("legend-col1.png")),
-    height = map_height + 1, width = 2.3, dpi = 300)
+    height = map_height + 2, width = 2.3, dpi = 300, bg = "white")
 
 # Second column
 message("Assembling second legend column...")
  
 # Create plot with all legends
-( 
-  ggplot() + 
-    packets$population + guides(fill = guide_colorsteps(order = 3)) + guides(color = guide_colorsteps(order = 3)) +
-    packets$economic_activity + guides(fill = guide_colorsteps(order = 4)) + guides(color = guide_colorsteps(order = 2)) +
-    packets$school_points +
-      guides(color = guide_legend(order = 5, theme = theme(legend.text = element_text(hjust = 0)))) +
-    packets$health_points + guides(color = guide_legend(order = 6, theme = theme(legend.text = element_text(hjust = 0)))) +
-    packets$ghsl + guides(fill = guide_legend(order = 7, theme = theme(legend.text = element_text(hjust = 0))), color = guide_legend(order = 7, theme = theme(legend.text = element_text(hjust = 0)))) +
+leg2_order <- c(
+  "population",
+  "economic_activity",
+  "gdp_combined",
+  "wsf_harmonized",
+  "roads")
+
+if (length(setdiff(leg2_order, names(packets))) > 0) {
+  warning(glue("Missing layers for second legend column: {paste(setdiff(leg2_order, names(packets)), collapse=', ')}"))
+}
+
+leg2 <- ggplot() +
+  packets[leg2_order] +
     theme(
       panel.background = element_rect(fill = "white"),
       legend.box.margin = margin(0, 0, 0, 0, unit = "pt"),
       legend.box.spacing = unit(0, "pt"),
       legend.justification = c("left", "top"))
-  ) %>%
+
+map(leg2$scales$scales, function(s) tibble(name = s$name, aes = s$aesthetics[[1]])) %>% bind_rows()
+
+# Specify guides for each legend and put in order (manual)
+leg2$scales$scales[[1]]$guide <- guide_colorsteps(order = 1, theme = theme(legend.text = element_text(hjust = 1)), title = "People per 10,000 m<sup>2</sup>", available_aes = c("fill_ggnewscale_2", "colour_ggnewscale_2"), )
+leg2$scales$scales[[2]]$guide <- guide_colorsteps(order = 2, theme = theme(legend.text = element_text(hjust = 1)),                                            available_aes = c("fill_ggnewscale_3", "colour_ggnewscale_3"), )
+leg2$scales$scales[[3]]$guide <- guide_colorsteps(order = 3, theme = theme(legend.text = element_text(hjust = 1)),                                            available_aes = c("fill_ggnewscale_4", "colour_ggnewscale_4"), )
+leg2$scales$scales[[4]]$guide <- guide_legend(    order = 6, theme = theme(legend.text = element_text(hjust = 1)), title = "Era of urban expansion")
+leg2$scales$scales[[5]]$guide <- guide_colorsteps(order = 7, theme = theme(legend.text = element_text(hjust = 0)),                                            available_aes = c("colour"),                                   )
+leg2$scales$scales[[6]]$guide <- guide_legend(    order = 8, theme = theme(legend.text = element_text(hjust = 0)), title = "Road type")
+
+# Save legend
+leg2 %>%
   get_plot_component("guide-box-right") %>%
   ggsave(
     filename = file.path(transparencies_dir, glue("legend-col2.png")),
-    height = map_height + 1, width = 2.3, dpi = 300)
+    height = map_height + 2, width = 2.3, dpi = 300, bg = "white")
