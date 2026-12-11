@@ -120,6 +120,42 @@ fake_layers <- c()
 message("Creating standard maps...")
 unlist(lapply(layer_params, \(x) x$fuzzy_string)) %>%
   discard_at(c("burnt_area", "elevation")) %>%
+  keep_at(c(
+    "population",
+    "gdp_combined",
+    "economic_activity",
+    "wsf_harmonized",
+    "school_points",
+    "health_points",
+    "summer_lst",
+    "vegetation",
+    "forest",
+    "deforest",
+    "fluvial",
+    "pluvial",
+    "coastal",
+    "fluvial_2080_ssp2",
+    "fluvial_2080_ssp5",
+    "pluvial_2080_ssp2",
+    "pluvial_2080_ssp5",
+    "coastal_2080_ssp2",
+    "coastal_2080_ssp5",
+    "combined_flooding",
+    "combined_flooding_2080_ssp2",
+    "combined_flooding_2080_ssp5",
+    "landslides",
+    "roads",
+    "IH25REF",
+    "IH25S01",
+    "IH75REF",
+    "IH75S01",
+    "IV25REF",
+    "IV25S01",
+    "IV75REF",
+    "IV75S01",
+    "HZ25REF100",
+    "HZ25S01100"
+  )) %>%
   map2(names(.), \(fuzzy_string, yaml_key) {
     tryCatch_named(yaml_key, {
       file_path <- fuzzy_read(spatial_dir, fuzzy_string, FUN = paste)
@@ -176,8 +212,8 @@ source(here("core/R/map-elevation.R"), local = T) # Could be standard if we wrot
 if ("zoom" %in% names(plots$elevation$layers[[2]]$mapping)) {
   plots$elevation$layers[[2]] <- NULL
 }
-source(here("core/R/map-deforestation.R"), local = T) # Could be standard if layers.yml included baseplot and source data had 2000 added
-source(here("core/R/map-historical-burnt-area.R"), local = T)
+# source(here("core/R/map-deforestation.R"), local = T) # Could be standard if layers.yml included baseplot and source data had 2000 added
+# source(here("core/R/map-historical-burnt-area.R"), local = T)
 # plots$infrastructure <- plots$infrastructure + theme(legend.text = element_markdown())
 
 # Adjust plots ----------------------------------------------------------------
