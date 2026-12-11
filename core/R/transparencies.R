@@ -23,7 +23,11 @@ legend_width <- 15.16 - map_width # Total width is typically 15.16
 map_portions <- c(map_width, legend_width)
 include_captions <- FALSE
 zoom_adjustment <- 1
-rotate_to_fit <- FALSE # Rotates CRS so short axis of the AOI aligns with the frame's short axis
+rotate_to_fit <- TRUE # Rotates CRS so short axis of the AOI aligns with the frame's short axis
+
+# Specify, as vector, the languages to use for titles and subtitles.
+# Currently, options are "english" and "french"
+languages <- "english"
 
 ##############################################################################
 ##### Standard code begins here (some title edits required) ##################
@@ -81,9 +85,9 @@ plots$aoi <- plot_static_layer(aoi_only = T, plot_aoi = T, plot_wards = !is.null
   zoom_adj = zoom_adjustment,
   aoi_stroke = list(color = "black", linewidth = 0.4)) +
   labs(title = paste(c(
-          "Area of interest",
-          "Zone d'intérêt"),
-          collapse = "   /   ")) +
+    english = "Area of interest",
+    french = "Zone d'intérêt")[languages],
+    collapse = "   /   ")) +
   theme_title()
 
 plots$vector <- plot_static_layer(aoi_only = T, plot_aoi = F, plot_wards = !is.null(wards),
@@ -124,8 +128,8 @@ unlist(lapply(layer_params, \(x) x$fuzzy_string)) %>%
       dv <- layer_params[[yaml_key]]$data_variable
       if (!is.null(dv) && inherits(data, "SpatRaster") && nlyr(data) > 1) data <- data[dv]
       if (inherits(data, "SpatRaster")) data <- vectorize_if_coarse(data)
-      titles <- unlist(layer_params[[yaml_key]][c("title", "title_fr")])
-      subtitles <- unlist(layer_params[[yaml_key]][c("subtitle", "subtitle_fr")])
+      titles <- unlist(layer_params[[yaml_key]][c(english = "title", french = "title_fr")[languages]])
+      subtitles <- unlist(layer_params[[yaml_key]][c(english = "subtitle", french = "subtitle_fr")[languages]])
       packet <- plot_static_layer(
         title = paste(titles, collapse = "<br>"),
         subtitle = paste(subtitles, collapse = "<br>"),
@@ -151,21 +155,22 @@ source(here("core/R/map-historical-burnt-area.R"), local = T)
 # plots$infrastructure <- plots$infrastructure + theme(legend.text = element_markdown())
 
 message("Adjusting plots for use as transparencies...")
+# Add missing title translations
 if (!is.null(plots$school_proximity)) plots$school_proximity <- plots$school_proximity +
   labs(title = paste(c(
-    layer_params[["school_zones"]]$title,
-    layer_params[["school_zones"]]$title_fr),
+    english = layer_params[["school_zones"]]$title,
+    french = layer_params[["school_zones"]]$title_fr)[languages],
     collapse = "   /   "))
 if (!is.null(plots$health_proximity)) plots$health_proximity <- plots$health_proximity +
   labs(title = paste(c(
-    layer_params[["health_zones"]]$title,
-    layer_params[["health_zones"]]$title_fr),
+    english = layer_params[["health_zones"]]$title,
+    french = layer_params[["health_zones"]]$title_fr)[languages],
     collapse = "   /   "))
 if (!is.null(plots$roads)) plots$roads <- plots$roads +
   labs(title = paste(c(
-    layer_params[["roads"]]$stroke$title,
-    layer_params[["roads"]]$stroke$title_fr),
-    collapse = "   /   "))
+      english = layer_params$roads$title,
+      french = layer_params$roads$title_fr)[languages],
+      collapse = "   /   "))
 
 # Adjust plots ----------------------------------------------------------------
 # Rotate, remove grey background, add titles, remove scale bar and north arrow
@@ -203,8 +208,8 @@ for (name in names(plots)) {
     theme_title()
   if (name == "aoi") next
   title <- paste(c(
-      layer_params[[name]]$title,
-      layer_params[[name]]$title_fr),
+      english = layer_params[[name]]$title,
+      french =layer_params[[name]]$title_fr)[languages],
       collapse = "   /   ")
   if (length(title) > 0) {
     plots[[name]] <- plots[[name]] +
@@ -233,10 +238,12 @@ packets$sample_flood <- if (is.na(found_flood_type)) { NULL } else {
   plot_static_layer(
     fuzzy_read(spatial_dir, layer_params[[found_flood_type]]$fuzzy_string),
     found_flood_type, packet = T,
-    title = "Flood probability
-Probabilité d'inondation",
-    subtitle = "Probability of a flood event of 15 centimeters or more within a 3-arc-second area in a given year
-Probabilité d'un événement d'inondation de 15 centimètres ou plus dans une zone de 3 secondes d'arc au cours d’une année donnée")
+    title = paste(collapse = "\n", c(
+      english = "Flood Return Period",
+      french = "Période de retour des inondations")[languages]),
+    paste(collapse = "\n", c(
+      english = "15-cm or deeper flood event (global model)",
+      french = "Probabilité d'un événement d'inondation de 15 centimètres ou plus dans une zone de 3 secondes d'arc au cours d’une année donnée")[languages]))
 }
 
 # First column
