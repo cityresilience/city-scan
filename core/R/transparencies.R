@@ -111,6 +111,11 @@ plots$scale_bar <- plot_static_layer(aoi_only = T, plot_aoi = F, plot_wards = F,
   theme_title() +
   annotation_scale(style = "ticks", aes(unit_category = "metric", width_hint = 0.33), height = unit(0.25, "cm"))
 
+# To ensure all legend entries appear, supply complete fake data (data from
+# a city with complete data) to use as back up. Keep track of which layers are
+# faked with fake_layers.
+fake_layers <- c()
+
 # Standard plots ---------------------------------------------------------------
 message("Creating standard maps...")
 unlist(lapply(layer_params, \(x) x$fuzzy_string)) %>%
@@ -139,9 +144,25 @@ unlist(lapply(layer_params, \(x) x$fuzzy_string)) %>%
         theme_title()
       packets[[yaml_key]] <<- packet
       plots[[yaml_key]] <<- ggplot() + packet
-      message(paste("Success:", yaml_key))
+
+      # Indicate which layers are fake
+      if (str_detect(file_path, "/fake/")) {
+        fake_layers <<- unique(c(fake_layers, yaml_key))
+        message(paste("Fake!:  ", yaml_key))
+      } else {
+        message(paste("Success:", yaml_key))
+      }
     })
   }) %>% unlist() -> plot_log
+
+if (length(fake_layers) > 0) {
+  fake_log <- file.path(city_dir, "missing-layers.txt")
+  fake_message <- sprintf(
+    "%s is missing data for %d layers. Fake data has been used to ensure correct legend placement.\n - %s",
+    city, length(fake_layers), paste(fake_layers, collapse = "\n - "))
+  warning(fake_message)
+  writeLines(fake_message, fake_log)
+}
 
 # Non-standard static plots ----------------------------------------------------
 message("Creating non-standard maps...")
