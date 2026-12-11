@@ -114,8 +114,12 @@ break_pretty2 <- function(data, n = 6, method = "quantile", FUN = signif,
 
 fill_scale <- function(data_type, params) {
   # data_type <- if (data_type %ni% c("raster", "points", "lines", "polygons")) type_data(data_type))
+  
+  # Skip fill_scale() if there's no palette or data type is points or line
   if (length(params$palette) == 0 | data_type %in% c("points", "line")) {
     NULL 
+  
+  # If data is factor…
   } else if (exists_and_true(params$factor)) {
     # Switched to na.translate = F because na.value = "transparent" includes
     # NA in legend for forest. Haven't tried with non-raster.
@@ -124,6 +128,8 @@ fill_scale <- function(data_type, params) {
       name = format_title(params$title, params$subtitle),
       na.translate = F,
       na.value = "transparent")
+  
+  # If legend is continuous (no bins & not factor)…
   } else if (params$bins == 0) {
     # Labels: year-range integers (1900-2100) render without thousands separator;
     # anything else gets the standard comma separator. Override per-layer via
@@ -147,7 +153,10 @@ fill_scale <- function(data_type, params) {
       # `oob: squish` in layers.yml to clamp extremes into the end colors instead.
       oob = list(squish = scales::oob_squish, censor = scales::oob_censor, squish_any = scales::oob_squish_any, censor_any = scales::oob_censor_any)[[params$oob %||% "censor"]],
       name = format_title(params$title, params$subtitle))
+  
+  # If legend is binned…
   } else if (params$bins > 0) {
+    # (First adjust labels)
     .smart_labels <- if (!is.null(params$big_mark)) {
       scales::label_number(big.mark = params$big_mark)
     } else {
@@ -158,11 +167,14 @@ fill_scale <- function(data_type, params) {
       }
     }
     scale_fill_stepsn(
-      colors = params$palette,
+      colors = if (length(params$palette) == 1) rep(params$palette, 2) else params$palette,
       # Length of labels is one less than breaks when we want a discrete legend
-      breaks = if (is.null(params$breaks)) waiver() else if (diff(lengths(list(params$labels, params$breaks))) == 1) params$breaks[-1] else params$breaks,
       # breaks_midpoints() is important for getting the legend colors to match the specified colors
-      values = if (is.null(params$breaks)) NULL else breaks_midpoints(params$breaks, rescaler = if (!is.null(params$center)) scales::rescale_mid else scales::rescale, mid = params$center),
+      breaks = if (is.null(params$breaks)) waiver() else if (diff(lengths(list(params$labels, params$breaks))) == 1) params$breaks[-1] else params$breaks,
+      # Values sets the location on palette spectrum where bin colors should be set
+      #    If breaks aren't set, just pass NULL (lean on scale_fill_stepsn defaults)
+      #    If breaks are set, find the midpoints for the bins based on whether params$center is set
+      values = if (is.null(params$breaks) | length(params$palette == 1) ) NULL else breaks_midpoints(params$breaks, rescaler = if (!is.null(params$center)) scales::rescale_mid else scales::rescale, mid = params$center),
       labels = if (is.null(params$labels)) .smart_labels else params$labels,
       limits = if (is.null(params$breaks)) NULL else range(params$breaks),
       rescaler = if (!is.null(params$center)) scales::rescale_mid else scales::rescale,

@@ -315,10 +315,10 @@ vegetation:
 forest: # Requires preprocessing to combine forest and deforestation?
   fuzzy_string: forest_cover.*.tif$
   title: 'Forest cover'
-  breaks: [1]
+  breaks: [0, 1]
+  bins: 1 # Instead of using factor, using bins; 1 as factor: TRUE drops the legend when all NA data
   palette: ['#8CC056']
   labels: ['Current forest']
-  factor: TRUE
   group_id: Forests
 deforest: # Requires preprocessing to combine forest and deforestation?
   fuzzy_string: deforestation-edit.tif$
