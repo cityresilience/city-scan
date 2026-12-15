@@ -179,17 +179,46 @@ for (script in render_custom) {
 }
 
 # Adjust plots ----------------------------------------------------------------
+
+# Add points to D-FCV health map
+# health_points <- fuzzy_read(spatial_dir, "les_cayes_osm_health")
+# plots$dfcv_access_health_min_250m_commune +
+#   geom_spatvector(data = health_points, fill = NA, color = "red", linewidth = 0.5)
+
+# get ward labels
+ward_names_col <- intersect(names(wards), c("shapeName", "WARD_NO", "NAME", "name", "Name", "WARD", "ADM2_EN", "ADM2_NAME"))[1]
+ward_centroids <- centroids(wards)
+ward_centroids$label <- as.data.frame(wards)[[ward_names_col]]
+ward_df <- data.frame(
+  x = geom(ward_centroids)[, "x"],
+  y = geom(ward_centroids)[, "y"],
+  label = ward_centroids$label
+)
+
 for (name in names(plots)) {
-  if (rotate_to_fit) {
+  # Add ward labels
+  if (name %ni% c("wards")) {
+    plots[[name]] <- plots[[name]] +
+      geom_spatvector(data = wards,  fill = NA, color = "white", linewidth = 0.25) +
+      geom_spatvector(data = aoi, fill = NA, color = "yellow", linewidth = 0.4) +
+      geom_spatial_text_repel(data = ward_df, crs = "epsg:4326",
+        aes(x = x, y = y, label = label),
+        size = 4, fontface = "bold", color = "white",
+        bg.color = "black",   # Text outline (halo) color
+        bg.r = 0.15, hjust = 0.5,
+        segment.size = 0.2, box.padding = 0.3, max.overlaps = 20) + 
+      coord_3857_bounds(static_map_bounds)
+  }
   # Rotate maps to maximize AOI space in map frame (see crs_rot above)
-  plots[[name]] <- plots[[name]] +
-    coord_sf(
-      crs = sf::st_crs(crs_rot),
-      default_crs = sf::st_crs(crs_rot),
-      xlim = ext(static_map_bounds)[1:2] %>% { (. - mean(.)) * 1 + mean(.)},
-      ylim = ext(static_map_bounds)[3:4] %>% { (. - mean(.)) * 1 + mean(.)},
-      expand = F
-      )
+  if (rotate_to_fit) {
+    plots[[name]] <- plots[[name]] +
+      coord_sf(
+        crs = sf::st_crs(crs_rot),
+        default_crs = sf::st_crs(crs_rot),
+        xlim = ext(static_map_bounds)[1:2] %>% { (. - mean(.)) * 1 + mean(.)},
+        ylim = ext(static_map_bounds)[3:4] %>% { (. - mean(.)) * 1 + mean(.)},
+        expand = F
+        )
   }
 }
 
