@@ -6,6 +6,7 @@ tryCatch_named("elevation", {
           crop(aoi, mask = TRUE) %>%
           # FABDEM water sentinels (rivers, lakes, sea) are exactly 0.0 — drop to NA
           subst(0, NA) %>%
+          round(digits = 1) %>% # Rapidly sped up Ouagadoougou
           # aggregate_if_too_fine(threshold = 1e6, fun = \(x) Mode(x, na.rm = T)) %>%
           vectorize_if_coarse(threshold = 1e6)
   plots$elevation <- plot_static_layer(
