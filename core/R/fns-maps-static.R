@@ -45,7 +45,7 @@ plot_static_layer <- function(
                           labels = params$labels))
       params$palette <- setNames(params$palette, params$labels)
     }
-    if(params$bins > 0 && is.null(params$breaks)) {
+    if (params$bins > 0 && is.null(params$breaks)) {
       vals <- get_layer_values(data)
       if (!is.null(params$center)) {
         vals <- c(vals, params$center - vals)
@@ -81,6 +81,7 @@ plot_static_layer <- function(
   # map_width, static_map_bounds, etc., as package level variables that get set
   # with set_.*() variables
 
+  # Why did this get added?
   if ("static_map_bounds" %in% ls() && missing(static_map_bounds)) remove(static_map_bounds, inherits = F)
   if (!exists("static_map_bounds")) {
     warning(paste("static_map_bounds does not exist. Define one globally or as an",
@@ -96,13 +97,17 @@ plot_static_layer <- function(
     static_map_bounds <- aspect_buffer(static_map_bounds, aspect_ratio, buffer_percent = expansion - 1)
   }
 
+  # Packet mode: create only layer, scales and theme; no baseplot is needed
+  # Packet can be added, after the fact, to other ggplot objects
   if (packet) {
     p <- ggpacket() +
       ggnewscale::new_scale_fill() + ggnewscale::new_scale_color() +
       layer +
       theme_custom()
   } else {
-  # Plot geom and scales on baseplot
+
+  # Plot mode: place layer on baseplot
+  # Define baseplot if not provided
   baseplot <- if (is.null(baseplot) || identical(baseplot, "vector")) {
     if (nchar(Sys.getenv("CARTO_API_KEY")) < 1) {warning("No CARTO_API_KEY found in environment. Check .env file at city or project root. You may need to request a new API key from Carto.")}
     ggplot() +
@@ -110,12 +115,16 @@ plot_static_layer <- function(
       annotation_map_tile(
         type = "cartolight", api_key = Sys.getenv("CARTO_API_KEY"),
         zoom = get_zoom_level(static_map_bounds), zoomin = zoom_adj, progress = "none")
+  # Add basemap tiles if text string is provided
   } else if (is.character(baseplot)) {
     ggplot() +
       geom_spatvector(data = static_map_bounds, fill = NA, color = NA) +
       # I don't think api_key works here; need to register with rosm, as done in maps-transit.R for Baku
       annotation_map_tile(type = baseplot, zoom = get_zoom_level(static_map_bounds) + zoom_adj, progress = "none", api_key = if (str_detect(baseplot, "carto")) Sys.getenv("CARTO_API_KEY") else NULL)
+  # If ggplot object is provided, just tell ggplot to start using a new fill scale
   } else { baseplot + ggnewscale::new_scale_fill() }
+  
+  # Plot geom and scales on baseplot
   p <- baseplot +
     layer + 
     annotation_north_arrow(style = north_arrow_fancy_orienteering, which_north = "true", location = "br", height = unit(1, "cm")) +
@@ -280,7 +289,7 @@ get_angle <- function(crds, positive = T) {
   return(angle)
 }
 
-rotate_crs_to_short_axis <- function(x) {
+rotate_crs_to_short_axis <- function(x, min_degrees = 3) {
   # TODO Instead of aligning short axis of the AOI with the short axis of the
   # map frame, rotate to maximize the AOI's coverage within the map frame
   rect_ll <- hull(project(x, "epsg:4326"), "rectangle")
@@ -289,6 +298,8 @@ rotate_crs_to_short_axis <- function(x) {
   lat0 <- ctr[1,2]
 
   alpha <- 90 - get_angle(crds(width(rect_ll, as.lines = T)))
+
+  if (abs(alpha) < min_degrees) return("EPSG:3857")
 
   crs_rot <- paste0(
     "+proj=omerc +lat_0=", lat0,
