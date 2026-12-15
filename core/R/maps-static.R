@@ -29,6 +29,11 @@ basemap_default <- "cartolight" # Ready options include  "cartolight" and  "cart
 # ! [spatSample] at least one of 'values', 'cells', or 'xy' must be TRUE; or 'as.points' must be TRUE 
 # 2: No shared levels found between `names(values)` of the manual scale and the data's fill values.
 
+# CONSIDER: Adding a bin method where each bin is half the size (percentile) of
+# the previous, using width_i =  2^(-i) / (1 - 2^(-N)) 
+# (1 - 2^(-(0:5))) / (1 - 2^(-5))
+# [1] 0.0000000 0.5161290 0.7741935 0.9032258 0.9677419 1.0000000
+
 # Set project root
 # If this is run from parent city-scan directory, auto_root_here() uses the
 # function definition provided there, not that of the individual city
@@ -82,7 +87,7 @@ plots <- list()
 
 # Plot AOI & wards -------------------------------------------------------------
 plots$aoi <- plot_static_layer(aoi_only = T, plot_aoi = T, plot_wards = !is.null(wards),
-  expansion = 1.5, zoom_adj = zoom_adjustment, aoi_stroke = list(color = "yellow", linewidth = 0.4),
+  expansion = 1.5, zoom_adj = zoom_adjustment + 1, aoi_stroke = list(color = "yellow", linewidth = 0.4),
   baseplot = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}.jpg",
   captions = include_captions)
   
@@ -143,7 +148,7 @@ standard_layers %>%
   }) %>% unlist() -> plot_log
 
 # Built-up hatch overlays for hazard maps --------------------------------------
-for (layer_name in c("landslides", "liquefaction")) {
+for (layer_name in c("landslides", "liquefaction", "school_zones", "health_zones")) {
   if (!is.null(plots[[layer_name]])) {
     plots[[paste0(layer_name, "_builtup")]] <- add_builtup_hatch(plots[[layer_name]])
   }

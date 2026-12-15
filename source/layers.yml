@@ -30,6 +30,8 @@ population: # <-- We refer to this as the "YAML key" and is used to match generi
   basemap: 'satellite'
   group_id: Population density # <-- This is the name shown in the leaflet layer control
   bins: 5
+  # When working with large spreads of density, helpful to use geometric bins (each bin is half size of its prior)
+  # quantiles: [0, 0.516, 0.774, 0.903, 0.968, 1]
   caption: 'Map data from WorldPop Global2.'
 # population_2030:
 #   fuzzy_string: worldpop_2015_2030.tif$
@@ -102,8 +104,8 @@ gdp_industry:
   caption: 'Map data from Chen et al. (2025), SectGDP30 v2.'
 gdp_service:
   fuzzy_string: gdp_service.tif$
-  data_variable: gdp_service_2015
-  title: 'Service GDP, 2015'
+  data_variable: gdp_service_2020
+  title: 'Service GDP, 2020'
   subtitle: 'Sectoral GDP (thousand USD, nominal)'
   palette: ['#fcbba1', '#fc9272', '#fb6a4a', '#ef3b2c', '#cb181d', '#67000d']
   bins: 5

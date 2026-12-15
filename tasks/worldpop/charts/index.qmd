@@ -53,8 +53,8 @@ pop_growth <- tryCatch(
 #| results: asis
 
 if (nrow(pop_growth) > 0 && "Year" %in% names(pop_growth)) {
-  pop_min_year <- min(pop_growth$Year)
-  pop_max_year <- max(pop_growth$Year)
+  pop_min_year <- min(pop_growth$Year, na.rm = T)
+  pop_max_year <- max(pop_growth$Year, na.rm = T)
 
   # Detect if we have multiple sources (G1 + G2)
   has_source <- "Source" %in% names(pop_growth)
@@ -101,6 +101,7 @@ if (nrow(pop_growth) > 0 && "Year" %in% names(pop_growth)) {
   cat("\n\n")
 
   pop_growth_summary <- pop_growth %>%
+    filter_out(is.na(Year)) %>%
     arrange(Year) %>%
     summarize(.by = c(Location, Source),
       year_1 = head(Year, 1),
